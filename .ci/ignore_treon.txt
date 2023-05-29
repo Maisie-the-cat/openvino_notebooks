@@ -1,5 +1,6 @@
 108-gpu-device
 225-stable-diffusion-text-to-image
+231-instruct-pix2pix-image-editing
 235-controlnet-stable-diffusion
 236-stable-diffusion-v2
 237-segment-anything
