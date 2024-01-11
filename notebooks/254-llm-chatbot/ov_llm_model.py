@@ -1,13 +1,15 @@
-from transformers import PretrainedConfig
-from typing import Optional, Union, Dict, Tuple
+from transformers import PretrainedConfig, AutoTokenizer
+
 from optimum.utils import NormalizedTextConfig, NormalizedConfigManager
 from optimum.intel.openvino import OVModelForCausalLM
 from transformers.modeling_outputs import CausalLMOutputWithPast
 from optimum.intel.openvino.utils import OV_XML_FILE_NAME
+from pathlib import Path
+from typing import Optional, Union, Dict, Tuple, Any, List
+from pathlib import Path
 import openvino as ov
 import torch
 import numpy as np
-from pathlib import Path
 
 
 class OVMPTModel(OVModelForCausalLM):
@@ -99,7 +101,7 @@ class OVMPTModel(OVModelForCausalLM):
             inputs["attention_mask"] = np.array(attention_mask)
 
         # Run inference
-        self.request.start_async(inputs, shared_memory=True)
+        self.request.start_async(inputs, share_inputs=True)
         self.request.wait()
 
         logits = torch.from_numpy(self.request.get_tensor("logits").data).to(
@@ -246,7 +248,7 @@ class OVQWENModel(OVModelForCausalLM):
         if "token_type_ids" in self.input_names and attention_mask is not None:
             inputs["token_type_ids"] = np.array(attention_mask)
         # Run inference
-        self.request.start_async(inputs, shared_memory=True)
+        self.request.start_async(inputs, share_inputs=True)
         self.request.wait()
 
         logits = torch.from_numpy(self.request.get_tensor("logits").data).to(
@@ -306,7 +308,7 @@ class OVQWENModel(OVModelForCausalLM):
             model=model, config=config, model_save_dir=model_cache_path.parent, **kwargs
         )
 
-class OVCHATGLM2Model(OVModelForCausalLM):
+class OVCHATGLMModel(OVModelForCausalLM):
     """
     Optimum intel compatible model wrapper for CHATGLM2
     """
@@ -395,7 +397,7 @@ class OVCHATGLM2Model(OVModelForCausalLM):
         if "position_ids" in self.input_names and attention_mask is not None:
             inputs["position_ids"] = np.array(position_ids)
         # Run inference
-        self.request.start_async(inputs, shared_memory=True)
+        self.request.start_async(inputs, share_inputs=True)
         self.request.wait()
 
         logits = torch.from_numpy(self.request.get_tensor("logits").data).to(
@@ -449,7 +451,7 @@ class OVCHATGLM2Model(OVModelForCausalLM):
         )
 
         model = cls.load_model(model_cache_path, load_in_8bit=load_in_8bit)
-        init_cls = OVCHATGLM2Model
+        init_cls = OVCHATGLMModel
 
         return init_cls(
             model=model, config=config, model_save_dir=model_cache_path.parent, **kwargs
@@ -459,5 +461,5 @@ class OVCHATGLM2Model(OVModelForCausalLM):
 model_classes = {
     "mpt": OVMPTModel,
     "qwen": OVQWENModel,
-    "chatglm2": OVCHATGLM2Model,
+    "chatglm3": OVCHATGLMModel,
 }
